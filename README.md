@@ -2,7 +2,9 @@
 
 [Ren'Py](https://www.renpy.org) 8.3.7, the visual novel engine, as an app for goodluckOS's App Installer: it plays the PC, Linux and Mac versions of the games made with it. 8.3.7 is the last release with a 32-bit ARM build, which is what goodluckOS runs.
 
-**Not tested on a console yet**: so far it has run only under qemu-arm, on a virtual screen, with the engine's demo.
+It was tried on a GA36-MB (Allwinner A33, 512 MB of RAM) with three games: the engine's demo (The Question), [Aprenda Libras](https://github.com/Anderson3/AprendaLibras) and [Learn to Code RPG](https://github.com/freeCodeCamp/LearnToCodeRPG), the last two made for 1920 x 1080. The pointer moves at about 54 frames a second in their menus, and changing pages takes half a second. No other console was tried.
+
+There is no release yet: the zip is an artifact of each run in [Actions](https://github.com/alvesmaicon/glOSports-renpy/actions), or `./build.sh app` makes it.
 
 ## Playing
 
@@ -34,7 +36,9 @@ The app has the engine's own ARM release, cut to what a game needs (49 MB, 20 MB
 
 - Ren'Py carries an SDL2 that knows only X11 and Wayland. SDL's `SDL_DYNAMIC_API` puts the console's SDL2, which draws through KMS, in its place.
 - It is linked to `libGL.so.1`, which goodluckOS doesn't have, and takes nothing from it: `nogl/` has an empty one. The drawing is GLES 2 (`RENPY_RENDERER=gles2`).
-- `app/goodluck.rpy` sets every game for 512 MB of RAM: 48 MB of images in the cache instead of 400, and an off-screen buffer of the game's size instead of 4096 x 4096.
+- `app/goodluck.rpy` sets every game for 512 MB of RAM: 48 MB of images in the cache instead of 400, each kept at the size it has on the screen, and an off-screen buffer of the game's size instead of 4096 x 4096.
+
+The same file makes the engine fast enough for a Mali-400. Textures go to the driver without a pixel buffer, which Mesa's lima reads back very slowly (0.07 s for a 1920 x 1080 background, against 0.85), and while only the pointer moves the rest of the screen is a single texture.
 
 `app/renpy.sh` finds the games, `native/picker.c` lists them, and `native/setup.c` says what to do when there are none.
 
