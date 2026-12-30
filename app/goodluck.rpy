@@ -64,8 +64,19 @@ init 1900 python hide:
         return before(ev)
     renpy.display.controller.event = event
 
-    config.always_shown_screens.append("_goodluck_mouse")
+    config.mouse_displayable = _goodluck_pointer
+    _preferences.system_cursor = False
     config.periodic_callbacks.append(_goodluck_pointer.check)
+
+    # each frame of a moving pointer drew the whole screen again
+    def render_screen(root, width, height, before=renpy.display.render.render_screen):
+        return _goodluck_pointer.over(before(root, width, height))
+    renpy.display.render.render_screen = render_screen
+    def draw_screen(self, *args, before=renpy.display.core.Interface.draw_screen):
+        before(self, *args)
+        # what the game's own screenshots are taken from
+        self.surftree = _goodluck_pointer.screen
+    renpy.display.core.Interface.draw_screen = draw_screen
 
 # Images stay in the cache at the size they have on the screen: five of 1920 x 1080 filled it, and the menus decoded
 # their background again at each page.
@@ -100,6 +111,9 @@ init -1 python:
         shown = False
         moved = 0
         held = None
+        arrow = screen = picture = None
+        still = False
+        rest = ()
 
         # 20 times a second. The pointer is there while the screen has something to click; over the text it goes away
         # 3 seconds after its last move, and A goes on to the next line
@@ -155,8 +169,29 @@ init -1 python:
                     _goodluck_pygame.event.post(_goodluck_pygame.event.Event(kind, pos=pos, button=1))
                     raise renpy.IgnoreEvent()
 
+        # while only the pointer changes, the rest is a picture taken once: two things to draw, not the 190 of a page
+        # of settings. One that changes at each frame is drawn as always
+        def over(self, screen):
+            w, h = screen.get_size()
+            rest = [c[:3] for c in screen.children[:-1]]
+            still, was = rest == self.rest, self.still
+            self.screen, self.rest, self.still = screen, rest, still
+            if not self.shown or not (still or was) or screen.children[-1][0] is not self.arrow or not renpy.display.render.models:
+                self.picture = None
+                return screen
+            if not still or not self.picture:
+                whole = renpy.Render(w, h)
+                for source, x, y in rest:
+                    whole.blit(source, (x, y))
+                renpy.display.draw.load_all_textures(whole)
+                self.picture = renpy.display.draw.render_to_texture(whole, True, {"mipmap": False})
+            rv = renpy.Render(w, h)
+            rv.blit(self.picture, (0, 0))
+            rv.blit(self.arrow, screen.children[-1][1:3])
+            return rv
+
         def render(self, width, height, st, at):
-            rv = renpy.Render(width, height)
+            rv = self.arrow = renpy.Render(width, height)
             if self.shown:
                 now = renpy.display.core.get_time()
                 dx, dy = self.stick(now)
@@ -172,7 +207,3 @@ init -1 python:
             return rv
 
     _goodluck_pointer = _GoodluckPointer()
-
-screen _goodluck_mouse():
-    zorder 100000
-    add _goodluck_pointer
