@@ -62,7 +62,7 @@ engine() {
     cp "$SRC/sdk/$bin/renpy" "$SRC/sdk/$bin/librenpython.so" "$A/sdk/$bin/"
     cp "$SRC/sdk/LICENSE.txt" "$A/licenses/RenPy.txt"
     find "$A/sdk/renpy" \( -name '*.pyx' -o -name '*.pxd' -o -name '*.pxi' -o -name __pycache__ \) -prune -exec rm -r {} +
-    mv "$A/goodluck.rpy" "$A/sdk/renpy/common/"
+    mv "$A/goodluck.rpy" "$A/_goodluck_pointer.png" "$A/sdk/renpy/common/"
     # unzipping changes the files' times: bytecode that doesn't look at them
     (cd "$A/sdk" && qemu-arm -E LD_LIBRARY_PATH="$A/nogl" "$SRC/sdk/$bin/python" -m compileall -q \
         --invalidation-mode unchecked-hash renpy)
