@@ -24,6 +24,21 @@ init 1900 python hide:
     config.display_start_callbacks.append(direct)
     config.periodic_callbacks.append(_goodluck_shrink)
 
+    # a game made on Windows can count on a font of the system: the engine's own in its place, not an error that ends it
+    import renpy.text.font as fonts
+    from renpy.loader import loadable
+    def load_face(fn, shaper, before=fonts.load_face, missing=set()):
+        if fn not in missing:
+            try:
+                return before(fn, shaper)
+            except Exception:
+                if loadable(fn.split("@", 1)[-1], directory="fonts"):
+                    raise
+                renpy.display.log.write("No font %s: DejaVu Sans in its place", fn)
+                missing.add(fn)
+        return before("DejaVuSans.ttf", shaper)
+    fonts.load_face = load_face
+
     # there is no window manager
     _preferences.fullscreen = True
 

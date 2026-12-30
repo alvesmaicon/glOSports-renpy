@@ -26,7 +26,7 @@ Everything is done with a mouse pointer, in every game, as on a computer. It is 
 
 Games that ask for a name get the engine's on-screen keyboard. Saves are in `HOME/.config/renpy`, a folder per game, and stay when the app is updated or uninstalled. The log is `HOME/logs/renpy.log`.
 
-A game made with Ren'Py 8.4 or later may not open. Games from before Ren'Py 8 mostly do, unless they carry Python 2 code of their own.
+A game that asks for a font of the system, as some made on Windows do, gets DejaVu Sans, which has no Chinese, Japanese or Korean letters. A game made with Ren'Py 8.4 or later may not open. Games from before Ren'Py 8 mostly do, unless they carry Python 2 code of their own.
 
 ## How it works
 
