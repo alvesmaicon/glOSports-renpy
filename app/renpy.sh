@@ -19,6 +19,7 @@ Download a game's PC, Linux or Mac version, unpack it on the computer and copy i
 Then open this again. = Depois abra aqui de novo.
 Press any button to go back = Aperte qualquer botão para voltar
 A: play    B: back = A: jogar    B: voltar
+B: play    A: back = B: jogar    A: voltar
 LANG
 }
 tr_() {
@@ -63,8 +64,11 @@ else
             } | "$app/setup" "$app/fonts/PixelifySans.ttf" >> "$log" 2>&1
             exit 1 ;;
         1) game=$(printf '%s' "$games" | cut -f 1) ;;
-        *) game=$(printf '%s\n' "$games" |
-                "$app/picker" "$app/fonts/PixelifySans.ttf" "Ren'Py" "$(tr_ "A: play    B: back")" 2>> "$log") || exit 0 ;;
+        *) help="A: play    B: back"
+            # goodluckOS's Confirm button option, which SDL's mapping already follows
+            grep -qx confirm=b "$HOME/.config/puppy/settings" 2>/dev/null && help="B: play    A: back"
+            game=$(printf '%s\n' "$games" |
+                "$app/picker" "$app/fonts/PixelifySans.ttf" "Ren'Py" "$(tr_ "$help")" 2>> "$log") || exit 0 ;;
     esac
 fi
 {

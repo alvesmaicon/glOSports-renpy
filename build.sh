@@ -2,7 +2,7 @@
 # Ren'Py for goodluckOS: the engine's own 32-bit ARM build, cut to what a game needs, with a list of the player's games.
 #   ./build.sh app           the App Installer's zip, out/RenPy-<version>.zip (APP_VERSION, or git's)
 #   ./build.sh start [game]  runs a game (a folder in game/; the engine's demo without one) under qemu-arm on Xvfb;
-#                            log and screenshots in out/start[-game]. KEYS="Return Down" presses keys once it is drawn
+#                            log and screenshots in out/start[-game]. KEYS="Return wait Down" presses keys once it is drawn
 # Runs in the glosports-renpy image (Dockerfile); the download and the unpacked engine stay in the renpy-work volume.
 set -euo pipefail
 
@@ -111,7 +111,7 @@ start() {
     sleep 3
     import -window root "$o/screen.png"
     for k in ${KEYS:-}; do
-        xdotool key "$k"
+        [ "$k" = wait ] || xdotool key "$k"
         sleep 4
         n=$((n + 1))
         import -window root "$o/screen-$n.png"

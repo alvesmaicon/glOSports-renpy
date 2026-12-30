@@ -13,12 +13,15 @@
 | Button | Action |
 | --- | --- |
 | D-pad, stick | Move through the choices and the menus |
-| A, R2 | Next line, choose |
+| A | Next line, choose |
+| R2 | Skip the text already read, on and off |
 | B, Start | The game's menu |
 | X | A button's second action, where it has one |
 | Y | Hide the text |
 | L1, L2, Select | Back a line |
 | R1 | Forward again |
+
+The selected item has a yellow frame, in every game; a slider's turns green once A takes hold of it, and A lets it go. The small buttons that games put under the dialogue are hidden: the d-pad would select them, and A would press them instead of going on. The menu (B) has the same things.
 
 Games that ask for a name get the engine's on-screen keyboard. Saves are in `HOME/.config/renpy`, a folder per game, and stay when the app is updated or uninstalled. The log is `HOME/logs/renpy.log`.
 
