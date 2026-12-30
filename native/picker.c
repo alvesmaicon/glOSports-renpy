@@ -111,12 +111,13 @@ int main(int argc, char **argv)
             SDL_GameControllerOpen(i);
 
     const char *shot = getenv("PICKER_SHOT");
-    int done = 0, held = 0, stick = 0, changed = 1;
+    int done = 0, held = 0, stick = 0;
+    int changed = 2; // KMS makes the surface again at the first swap, and that frame is lost
     Uint32 next = 0;
     while (!done) {
         SDL_Event e;
         int move = 0;
-        if (SDL_WaitEventTimeout(&e, held ? 15 : 500))
+        if (SDL_WaitEventTimeout(&e, held || changed ? 15 : 500))
             do {
                 if (e.type == SDL_QUIT)
                     done = -1;
@@ -152,11 +153,12 @@ int main(int argc, char **argv)
         }
         if (move) {
             sel = clamp(sel + move);
-            changed = 1;
+            changed = changed ? changed : 1;
         }
-        if (changed)
+        if (changed) {
             draw(argv[2], argv[3]);
-        changed = 0;
+            changed--;
+        }
         if (shot) {
             SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, W, H, 32, SDL_PIXELFORMAT_ARGB8888);
             draw(argv[2], argv[3]);
