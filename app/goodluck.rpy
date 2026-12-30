@@ -9,5 +9,13 @@ init 1900 python hide:
     config.max_texture_size = (1024, 1024)
     config.fbo_size = config.max_texture_size
 
+    # the engine asks for GLES 3 and the Mali-400 has GLES 2, which is all that its shaders use
+    def gles2(before=config.gl_set_attributes):
+        import pygame_sdl2 as pygame
+        if before is not None:
+            before()
+        pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MAJOR_VERSION, 2)
+    config.gl_set_attributes = gles2
+
     # there is no window manager
     _preferences.fullscreen = True

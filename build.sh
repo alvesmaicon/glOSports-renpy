@@ -37,10 +37,11 @@ fetch() {
     touch "$SRC/renpy-$RENPY"
 }
 
-# what runs the engine here: Debian's armhf SDL2 in the place of the console's
+# what runs the engine here: Debian's armhf SDL2 in the place of the console's, and no more GLES than a Mali-400 has
 arm_env() {
     env DISPLAY=:9 HOME=/tmp/home SDL_DYNAMIC_API=/usr/lib/arm-linux-gnueabihf/libSDL2-2.0.so.0 \
         SDL_OPENGL_ES_DRIVER=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe \
+        MESA_GLES_VERSION_OVERRIDE=2.0 \
         LD_LIBRARY_PATH="$A/nogl" RENPY_RENDERER=gles2 RENPY_PLATFORM=linux-armv7l RENPY_LOG_TO_STDOUT=1 \
         RENPY_TOUCH_KEYBOARD=1 RENPY_VARIANT="small pc" RENPY_PATH_TO_SAVES=/tmp/saves "$@"
 }
