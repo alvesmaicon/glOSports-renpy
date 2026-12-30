@@ -1,0 +1,10 @@
+# Ren'Py for goodluckOS's App Installer; build.sh app fills in the version.
+[ENTRY]
+CATEGORY=Games
+NAME=Ren'Py
+DESCRIPTION=Visual novels made with Ren'Py: put their folders in roms/renpy and open this
+DESCRIPTION_pt-BR=Visual novels feitas em Ren'Py: coloque as pastas delas em roms/renpy e abra aqui
+COMMAND=sh renpy.sh
+ICON=icon.png
+VERSION=@VERSION@
+GPU=lima
