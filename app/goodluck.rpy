@@ -17,6 +17,13 @@ init 1900 python hide:
         pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MAJOR_VERSION, 2)
     config.gl_set_attributes = gles2
 
+    # outside ANGLE the engine hands each texture over in a buffer, which lima reads back with no cache: 0.85 s for one
+    # of 1920 x 1080, with the game stopped, against 0.07
+    def direct():
+        renpy.display.draw.angle = True
+    config.display_start_callbacks.append(direct)
+    config.periodic_callbacks.append(_goodluck_shrink)
+
     # there is no window manager
     _preferences.fullscreen = True
 
@@ -44,6 +51,29 @@ init 1900 python hide:
 
     config.always_shown_screens.append("_goodluck_mouse")
     config.periodic_callbacks.append(_goodluck_pointer.check)
+
+# Images stay in the cache at the size they have on the screen: five of 1920 x 1080 filled it, and the menus decoded
+# their background again at each page.
+init -1 python:
+    def _goodluck_shrink():
+        draw, cache = renpy.display.draw, renpy.display.im.cache
+        if draw.draw_per_virt > .8:
+            return
+        for ce in list(cache.cache.values()):
+            w, h = ce.bounds[2:]
+            texture = ce.texture
+            # an SVG already has the screen's size, and its oversample tells it
+            if w * h < 100000 or not getattr(texture, "loaded", False) or texture.texture_width != w or ce.what.get_oversample() < 1:
+                continue
+            whole = renpy.Render(w, h)
+            whole.blit(texture, (0, 0))
+            texture = draw.render_to_texture(whole, True)
+            size = int(texture.texture_width * texture.texture_height * 1.34)
+            with cache.lock:
+                if cache.cache.get(ce.what) is ce:
+                    cache.cache_size += size - ce.size()
+                    ce.size = lambda size=size: size
+                    ce.texture = texture
 
 # The mouse pointer: the left stick and the d-pad move it, and A clicks.
 init -1 python:
