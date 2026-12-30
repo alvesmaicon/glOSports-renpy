@@ -77,6 +77,8 @@ export SDL_DYNAMIC_API=/usr/lib/libSDL2-2.0.so.0
 # nogl/ has an empty libGL.so.1: Ren'Py asks for the library and takes nothing from it
 export LD_LIBRARY_PATH="$app/nogl${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export RENPY_RENDERER=gles2 RENPY_PLATFORM=linux-armv7l RENPY_TOUCH_KEYBOARD=1
+# Mesa's lima keeps the buffers a frame frees for 6 s with no limit, 250 MB of them here
+export LIMA_DEBUG=${LIMA_DEBUG-nobocache}
 # the engine's interface for small screens, which has bigger letters; pc keeps the menu's Quit
 export RENPY_VARIANT="small pc"
 export RENPY_PATH_TO_SAVES="$conf" RENPY_LOG_TO_STDOUT=1
