@@ -30,34 +30,35 @@ init 1900 python hide:
         config.pad_bindings.pop(i, None)
         config.pad_bindings.pop("repeat_" + i, None)
 
+    # a stick sends more of these than the engine has time for: it throws each one away, and draws nothing while any
+    # is waiting
+    def event(ev, before=renpy.display.controller.event):
+        import pygame_sdl2 as pygame
+        if ev.type == pygame.JOYAXISMOTION:
+            pygame.event.get([pygame.JOYAXISMOTION])
+        return before(ev)
+    renpy.display.controller.event = event
+
     config.always_shown_screens.append("_goodluck_focus")
     config.periodic_callbacks.append(_goodluck_focus.check)
 
 # A frame around the selected item: games show it with a colour of the text, made for a mouse and a big screen.
-# And a mouse pointer: the left stick moves it and A clicks, until the d-pad takes over again.
 init -1 python:
     import pygame_sdl2 as _goodluck_pygame
 
     class _GoodluckFocus(renpy.Displayable):
         box = None
         last = (0, 0)
-        pointer = None
-        moved = 0
 
         # 20 times a second: follow the focus, and in a menu never leave it empty: a new page starts at the item
         # nearest to the last one, a menu at the top left
         def check(self):
             focus = renpy.display.focus
-            moving = self.stick() != (0, 0)
-            if moving and self.pointer is None:
-                x, y, w, h = renpy.focus_coordinates()
-                self.pointer = (config.screen_width / 2, config.screen_height / 2) if x is None else (x + w / 2, y + h / 2)
-                self.moved = renpy.display.core.get_time()
-            if moving:
-                renpy.redraw(self, 0)
-            if self.pointer is not None:
+            _goodluck_pointer.check()
+            pointer = _goodluck_pointer.pos
+            if pointer is not None:
                 # the engine drops some of the mouse's moves
-                focus.mouse_handler(None, *self.pointer)
+                focus.mouse_handler(None, *pointer)
             elif not (main_menu or _menu or renpy.get_screen(["choice", "confirm"])):
                 self.last = (0, 0)
             elif focus.get_focused() is None:
@@ -68,13 +69,48 @@ init -1 python:
             x, y, w, h = renpy.focus_coordinates()
             box = None
             # some games' items reach the corner of the screen: the pointer shows where it is by itself
-            limit = .9 if self.pointer is None else .6
+            limit = .9 if pointer is None else .6
             if x is not None and w * h < config.screen_width * config.screen_height * limit:
                 box = (int(x), int(y), int(w), int(h), focus.get_grab() is not None)
                 self.last = (x, y)
             if box != self.box:
                 self.box = box
                 renpy.redraw(self, 0)
+
+        def render(self, width, height, st, at):
+            rv = renpy.Render(width, height)
+            if self.box is None:
+                return rv
+            px = max(config.screen_width / 640.0, 1)
+            x, y, w, h, grabbed = self.box
+            # a slider that A took hold of is green until A lets it go
+            colour = "#6f6" if grabbed else "#ffd21f"
+            for out, thick, c in ((5, 5, "#000"), (4, 3, colour)):
+                l, t = max(x - out * px, 0), max(y - out * px, 0)
+                r, b = min(x + w + out * px, width), min(y + h + out * px, height)
+                e = thick * px
+                for bx, by, bw, bh in ((l, t, r - l, e), (l, b - e, r - l, e), (l, t, e, b - t), (r - e, t, e, b - t)):
+                    rv.blit(renpy.render(Solid(c, xysize=(int(bw), int(bh))), width, height, st, at), (int(bx), int(by)))
+            return rv
+
+    # A mouse pointer: the left stick moves it and A clicks, until the d-pad takes over again.
+    class _GoodluckPointer(renpy.Displayable):
+        pos = None
+        told = None
+        moved = 0
+
+        # 20 times a second: the pointer shows up, and the game hears of its moves (each one goes to every item)
+        def check(self):
+            if self.stick() != (0, 0):
+                if self.pos is None:
+                    x, y, w, h = renpy.focus_coordinates()
+                    self.pos = (config.screen_width / 2, config.screen_height / 2) if x is None else (x + w / 2, y + h / 2)
+                    self.moved = renpy.display.core.get_time()
+                renpy.redraw(self, 0)
+            if self.pos != self.told:
+                self.told = self.pos
+                if self.pos is not None:
+                    renpy.set_mouse_pos(*self.pos)
 
         # the left stick, -1 to 1, slow near the middle
         def stick(self):
@@ -92,44 +128,37 @@ init -1 python:
             self.moved = now
             dx, dy = self.stick()
             if (dx, dy) != (0, 0):
-                self.pointer = (min(max(self.pointer[0] + dx * step, 0), config.screen_width - 1),
-                                min(max(self.pointer[1] + dy * step, 0), config.screen_height - 1))
-                renpy.set_mouse_pos(*self.pointer)
+                self.pos = (min(max(self.pos[0] + dx * step, 0), config.screen_width - 1),
+                            min(max(self.pos[1] + dy * step, 0), config.screen_height - 1))
                 renpy.redraw(self, 0)
 
         def event(self, ev, x, y, st):
             names = getattr(ev, "eventnames", ())
-            if self.pointer is None or not names:
+            if self.pos is None or not names:
                 return
             if any(i.startswith("pad_dp") and i.endswith("_press") for i in names):
-                self.pointer = None
+                self.pos = None
                 renpy.redraw(self, 0)
+                return
             for name, kind in (("pad_a_press", _goodluck_pygame.MOUSEBUTTONDOWN), ("pad_a_release", _goodluck_pygame.MOUSEBUTTONUP)):
                 if name in names:
+                    self.check()
                     _goodluck_pygame.event.post(_goodluck_pygame.event.Event(kind, pos=_goodluck_pygame.mouse.get_pos(), button=1))
                     raise renpy.IgnoreEvent()
 
         def render(self, width, height, st, at):
             rv = renpy.Render(width, height)
-            px = max(config.screen_width / 640.0, 1)
-            if self.box is not None:
-                x, y, w, h, grabbed = self.box
-                # a slider that A took hold of is green until A lets it go
-                colour = "#6f6" if grabbed else "#ffd21f"
-                for out, thick, c in ((5, 5, "#000"), (4, 3, colour)):
-                    l, t = max(x - out * px, 0), max(y - out * px, 0)
-                    r, b = min(x + w + out * px, width), min(y + h + out * px, height)
-                    e = thick * px
-                    for bx, by, bw, bh in ((l, t, r - l, e), (l, b - e, r - l, e), (l, t, e, b - t), (r - e, t, e, b - t)):
-                        rv.blit(renpy.render(Solid(c, xysize=(int(bw), int(bh))), width, height, st, at), (int(bx), int(by)))
-            if self.pointer is not None:
+            if self.pos is not None:
                 self.move()
-                arrow = Transform("_goodluck_pointer.png", zoom=px / 3)
-                rv.blit(renpy.render(arrow, width, height, st, at), (int(self.pointer[0] - 2 * px), int(self.pointer[1] - 2 * px)))
+                px = max(config.screen_width / 640.0, 1)
+                arrow = renpy.render(Transform("_goodluck_pointer.png", zoom=px / 3), width, height, st, at)
+                rv.blit(arrow, (int(self.pos[0] - 2 * px), int(self.pos[1] - 2 * px)))
             return rv
 
     _goodluck_focus = _GoodluckFocus()
+    _goodluck_pointer = _GoodluckPointer()
 
 screen _goodluck_focus():
     zorder 100000
     add _goodluck_focus
+    add _goodluck_pointer
