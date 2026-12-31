@@ -4,7 +4,7 @@
 
 It was tried on a GA36-MB (Allwinner A33, 512 MB of RAM) with three games: the engine's demo (The Question), [Aprenda Libras](https://github.com/Anderson3/AprendaLibras) and [Learn to Code RPG](https://github.com/freeCodeCamp/LearnToCodeRPG), the last two made for 1920 x 1080. The pointer moves at about 54 frames a second in their menus, and changing pages takes half a second. No other console was tried.
 
-There is no release yet: the zip is an artifact of each run in [Actions](https://github.com/alvesmaicon/glOSports-renpy/actions), or `./build.sh app` makes it.
+The zip is in [Releases](https://github.com/alvesmaicon/glOSports-renpy/releases), whose notes also say how to install it without the App Installer.
 
 ## Playing
 
@@ -28,7 +28,7 @@ Everything is done with a mouse pointer, in every game, as on a computer. It is 
 
 Games that ask for a name get the engine's on-screen keyboard. Saves are in `HOME/.config/renpy`, a folder per game, and stay when the app is updated or uninstalled. The log is `HOME/logs/renpy.log`.
 
-A game that asks for a font of the system, as some made on Windows do, gets DejaVu Sans, which has no Chinese, Japanese or Korean letters. A game made with Ren'Py 8.4 or later may not open. Games from before Ren'Py 8 mostly do, unless they carry Python 2 code of their own.
+A game that asks for a font of the system, as some made on Windows do, gets DejaVu Sans, which has no Chinese, Japanese or Korean letters. The usual download of a game made with a newer Ren'Py doesn't open, because its compiled scripts (`.rpyc`) are for that version: whoever makes the game can build it with 8.3.7. Games from before Ren'Py 8 mostly open, unless they carry Python 2 code of their own.
 
 ## How it works
 
